@@ -1,0 +1,238 @@
+{% extends "facial_recognition/base.html" %}
+
+{% block title %}
+    Personas | Reconocimiento facial
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">
+            Administración de personas
+        </h1>
+
+        <p class="text-muted mb-0">
+            Personas registradas: {{ total_people }}
+        </p>
+    </div>
+
+    <a
+        href="{% url 'facial_recognition:person_create' %}"
+        class="btn btn-primary"
+    >
+        <i class="bi bi-person-plus-fill"></i>
+        Registrar persona
+    </a>
+</div>
+
+<div class="card page-card">
+    <div class="card-body">
+        <form
+            method="get"
+            class="row g-2 mb-4"
+        >
+            <div class="col-12 col-md-9">
+                <input
+                    type="search"
+                    name="search"
+                    value="{{ search_term }}"
+                    class="form-control"
+                    placeholder="Buscar por identificación, nombres, apellidos o correo"
+                >
+            </div>
+
+            <div class="col-6 col-md-2">
+                <button
+                    type="submit"
+                    class="btn btn-dark w-100"
+                >
+                    <i class="bi bi-search"></i>
+                    Buscar
+                </button>
+            </div>
+
+            <div class="col-6 col-md-1">
+                <a
+                    href="{% url 'facial_recognition:person_list' %}"
+                    class="btn btn-outline-secondary w-100"
+                    title="Limpiar búsqueda"
+                >
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Identificación</th>
+                        <th>Persona</th>
+                        <th>Correo</th>
+                        <th>Imágenes</th>
+                        <th>Entrenado</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for person in page_obj %}
+                        <tr>
+                            <td>
+                                {{ person.identification }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ person.full_name }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ person.email|default:"Sin correo" }}
+                            </td>
+
+                            <td>
+                                <span class="badge text-bg-secondary">
+                                    {{ person.images_count }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if person.is_trained %}
+                                    <span class="badge text-bg-success">
+                                        Sí
+                                    </span>
+                                {% else %}
+                                    <span class="badge text-bg-warning">
+                                        No
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if person.is_active %}
+                                    <span class="badge text-bg-success">
+                                        Activo
+                                    </span>
+                                {% else %}
+                                    <span class="badge text-bg-danger">
+                                        Inactivo
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-end action-buttons">
+                                <a
+                                    href="{% url 'facial_recognition:person_detail' person.id %}"
+                                    class="btn btn-sm btn-outline-dark"
+                                    title="Ver detalle"
+                                >
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                <a
+                                    href="{% url 'facial_recognition:person_update' person.id %}"
+                                    class="btn btn-sm btn-outline-primary"
+                                    title="Editar"
+                                >
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'facial_recognition:person_toggle_status' person.id %}"
+                                    class="d-inline"
+                                >
+                                    {% csrf_token %}
+
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-outline-warning"
+                                        title="{% if person.is_active %}Desactivar{% else %}Activar{% endif %}"
+                                    >
+                                        {% if person.is_active %}
+                                            <i class="bi bi-person-x"></i>
+                                        {% else %}
+                                            <i class="bi bi-person-check"></i>
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                                <a
+                                    href="{% url 'facial_recognition:person_delete' person.id %}"
+                                    class="btn btn-sm btn-outline-danger"
+                                    title="Eliminar"
+                                >
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td
+                                colspan="7"
+                                class="text-center py-5"
+                            >
+                                <i class="bi bi-people fs-1 text-muted"></i>
+
+                                <p class="text-muted mt-3 mb-0">
+                                    No se encontraron personas.
+                                </p>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                        {% if page_obj.has_previous %}
+                            <a
+                                class="page-link"
+                                href="?search={{ search_term|urlencode }}&page={{ page_obj.previous_page_number }}"
+                            >
+                                Anterior
+                            </a>
+                        {% else %}
+                            <span class="page-link">
+                                Anterior
+                            </span>
+                        {% endif %}
+                    </li>
+
+                    {% for page_number in page_obj.paginator.page_range %}
+                        <li class="page-item {% if page_obj.number == page_number %}active{% endif %}">
+                            <a
+                                class="page-link"
+                                href="?search={{ search_term|urlencode }}&page={{ page_number }}"
+                            >
+                                {{ page_number }}
+                            </a>
+                        </li>
+                    {% endfor %}
+
+                    <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                        {% if page_obj.has_next %}
+                            <a
+                                class="page-link"
+                                href="?search={{ search_term|urlencode }}&page={{ page_obj.next_page_number }}"
+                            >
+                                Siguiente
+                            </a>
+                        {% else %}
+                            <span class="page-link">
+                                Siguiente
+                            </span>
+                        {% endif %}
+                    </li>
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

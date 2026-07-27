@@ -1,0 +1,689 @@
+{% extends "facial_recognition/base.html" %}
+{% load static %}
+
+
+{% block title %}
+    {{ person.full_name }} | Reconocimiento facial
+{% endblock %}
+
+
+{% block extra_css %}
+    <link
+        rel="stylesheet"
+        href="{% static 'facial_recognition/css/person_detail.css' %}"
+    >
+{% endblock %}
+
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <a
+            href="{% url 'facial_recognition:person_list' %}"
+            class="text-decoration-none"
+        >
+            <i class="bi bi-arrow-left"></i>
+            Volver al listado
+        </a>
+
+        <h1 class="h3 mt-3 mb-1">
+            {{ person.full_name }}
+        </h1>
+
+        <p class="text-muted mb-0">
+            Identificación: {{ person.identification }}
+        </p>
+    </div>
+
+    <a
+        href="{% url 'facial_recognition:person_update' person.id %}"
+        class="btn btn-outline-primary"
+    >
+        <i class="bi bi-pencil-square"></i>
+        Editar persona
+    </a>
+</div>
+
+
+<div class="row g-4">
+    <!-- Columna lateral -->
+    <div class="col-12 col-lg-4">
+        <!-- Información de la persona -->
+        <div class="card page-card mb-4">
+            <div class="card-body">
+                <h2 class="h5 mb-3">
+                    Información
+                </h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-5">
+                        Identificación
+                    </dt>
+
+                    <dd class="col-7">
+                        {{ person.identification }}
+                    </dd>
+
+                    <dt class="col-5">
+                        Nombres
+                    </dt>
+
+                    <dd class="col-7">
+                        {{ person.first_name }}
+                    </dd>
+
+                    <dt class="col-5">
+                        Apellidos
+                    </dt>
+
+                    <dd class="col-7">
+                        {{ person.last_name }}
+                    </dd>
+
+                    <dt class="col-5">
+                        Correo
+                    </dt>
+
+                    <dd class="col-7">
+                        {{ person.email|default:"Sin correo" }}
+                    </dd>
+
+                    <dt class="col-5">
+                        Estado
+                    </dt>
+
+                    <dd class="col-7">
+                        {% if person.is_active %}
+                            <span class="badge text-bg-success">
+                                Activo
+                            </span>
+                        {% else %}
+                            <span class="badge text-bg-danger">
+                                Inactivo
+                            </span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-5">
+                        Imágenes
+                    </dt>
+
+                    <dd class="col-7">
+                        {{ person.images_count }}
+                    </dd>
+
+                    <dt class="col-5">
+                        Entrenado
+                    </dt>
+
+                    <dd class="col-7">
+                        {% if person.is_trained %}
+                            <span class="badge text-bg-success">
+                                Sí
+                            </span>
+                        {% else %}
+                            <span class="badge text-bg-warning">
+                                No
+                            </span>
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Agregar imagen facial -->
+        <div class="card page-card">
+            <div class="card-body">
+                <h2 class="h5 mb-3">
+                    Agregar imagen facial
+                </h2>
+
+                <button
+                    type="button"
+                    class="btn btn-outline-primary w-100 mb-3"
+                    data-bs-toggle="modal"
+                    data-bs-target="#cameraModal"
+                    id="openCameraButton"
+                >
+                    <i class="bi bi-camera"></i>
+                    Tomar fotografía
+                </button>
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <hr class="flex-grow-1 my-0">
+
+                    <span class="text-muted small text-nowrap">
+                        o subir un archivo
+                    </span>
+
+                    <hr class="flex-grow-1 my-0">
+                </div>
+
+                <form
+                    method="post"
+                    enctype="multipart/form-data"
+                    action="{% url 'facial_recognition:person_image_upload' person.id %}"
+                    novalidate
+                >
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label
+                            for="{{ upload_form.image.id_for_label }}"
+                            class="form-label"
+                        >
+                            {{ upload_form.image.label }}
+                        </label>
+
+                        {{ upload_form.image }}
+
+                        {% for error in upload_form.image.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="alert alert-info small">
+                        Usa una imagen clara, frontal y con buena iluminación.
+                        Formatos permitidos: JPG, PNG y WEBP.
+                        Tamaño máximo: 5 MB.
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary w-100"
+                    >
+                        <i class="bi bi-cloud-arrow-up"></i>
+                        Subir imagen
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Galería -->
+    <div class="col-12 col-lg-8">
+        <div class="card page-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h2 class="h5 mb-1">
+                            Galería facial
+                        </h2>
+
+                        <p class="text-muted small mb-0">
+                            Imágenes registradas para esta persona.
+                        </p>
+                    </div>
+
+                    <span class="badge text-bg-dark">
+                        {{ person.images_count }}
+                    </span>
+                </div>
+
+                <div class="row g-3">
+                    {% for face_image in face_images %}
+                        <div class="col-12 col-sm-6 col-xl-4">
+                            <div class="card h-100 shadow-sm face-image-card">
+                                <button
+                                    type="button"
+                                    class="border-0 bg-transparent p-0"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#imageModal{{ face_image.id }}"
+                                    title="Ampliar imagen"
+                                >
+                                    <img
+                                        src="{{ face_image.image.url }}"
+                                        class="card-img-top face-image-thumbnail"
+                                        alt="Imagen facial #{{ face_image.sequence_number }} de {{ person.full_name }}"
+                                    >
+                                </button>
+
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <span class="fw-semibold">
+                                            Imagen #{{ face_image.sequence_number }}
+                                        </span>
+
+                                        {% if face_image.is_valid %}
+                                            <span class="badge text-bg-success">
+                                                Válida
+                                            </span>
+                                        {% else %}
+                                            <span class="badge text-bg-danger">
+                                                No válida
+                                            </span>
+                                        {% endif %}
+                                    </div>
+
+                                    <small class="text-muted d-block mt-2">
+                                        <i class="bi bi-calendar3"></i>
+                                        {{ face_image.created_at|date:"d/m/Y H:i" }}
+                                    </small>
+                                </div>
+
+                                <div class="card-footer bg-white border-top-0">
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-danger w-100"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteImageModal{{ face_image.id }}"
+                                    >
+                                        <i class="bi bi-trash"></i>
+                                        Eliminar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Modal para ampliar imagen -->
+                        <div
+                            class="modal fade"
+                            id="imageModal{{ face_image.id }}"
+                            tabindex="-1"
+                            aria-labelledby="imageModalLabel{{ face_image.id }}"
+                            aria-hidden="true"
+                        >
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h2
+                                            class="modal-title fs-5"
+                                            id="imageModalLabel{{ face_image.id }}"
+                                        >
+                                            Imagen #{{ face_image.sequence_number }}
+                                        </h2>
+
+                                        <button
+                                            type="button"
+                                            class="btn-close"
+                                            data-bs-dismiss="modal"
+                                            aria-label="Cerrar"
+                                        ></button>
+                                    </div>
+
+                                    <div class="modal-body text-center bg-light">
+                                        <img
+                                            src="{{ face_image.image.url }}"
+                                            class="img-fluid rounded gallery-modal-image"
+                                            alt="Imagen facial ampliada de {{ person.full_name }}"
+                                        >
+                                    </div>
+
+                                    <div class="modal-footer">
+                                        <span class="text-muted me-auto">
+                                            {{ face_image.created_at|date:"d/m/Y H:i" }}
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            class="btn btn-secondary"
+                                            data-bs-dismiss="modal"
+                                        >
+                                            Cerrar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Modal para eliminar imagen -->
+                        <div
+                            class="modal fade"
+                            id="deleteImageModal{{ face_image.id }}"
+                            tabindex="-1"
+                            aria-labelledby="deleteImageModalLabel{{ face_image.id }}"
+                            aria-hidden="true"
+                        >
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h2
+                                            class="modal-title fs-5"
+                                            id="deleteImageModalLabel{{ face_image.id }}"
+                                        >
+                                            Eliminar imagen facial
+                                        </h2>
+
+                                        <button
+                                            type="button"
+                                            class="btn-close"
+                                            data-bs-dismiss="modal"
+                                            aria-label="Cerrar"
+                                        ></button>
+                                    </div>
+
+                                    <div class="modal-body">
+                                        <div class="text-center mb-3">
+                                            <img
+                                                src="{{ face_image.image.url }}"
+                                                class="rounded delete-image-preview"
+                                                alt="Imagen facial que se eliminará"
+                                            >
+                                        </div>
+
+                                        <p class="mb-2">
+                                            ¿Estás seguro de eliminar la
+                                            <strong>
+                                                imagen #{{ face_image.sequence_number }}
+                                            </strong>
+                                            de
+                                            <strong>
+                                                {{ person.full_name }}
+                                            </strong>?
+                                        </p>
+
+                                        <div class="alert alert-warning mb-0">
+                                            <i class="bi bi-exclamation-triangle"></i>
+                                            Esta acción eliminará el registro y el archivo
+                                            físico. No se puede deshacer.
+                                        </div>
+                                    </div>
+
+                                    <div class="modal-footer">
+                                        <button
+                                            type="button"
+                                            class="btn btn-secondary"
+                                            data-bs-dismiss="modal"
+                                        >
+                                            Cancelar
+                                        </button>
+
+                                        <form
+                                            method="post"
+                                            action="{% url 'facial_recognition:person_image_delete' person.id face_image.id %}"
+                                        >
+                                            {% csrf_token %}
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger"
+                                            >
+                                                <i class="bi bi-trash"></i>
+                                                Sí, eliminar
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    {% empty %}
+                        <div class="col-12">
+                            <div class="text-center py-5">
+                                <i class="bi bi-images fs-1 text-muted"></i>
+
+                                <p class="text-muted mt-3 mb-0">
+                                    Esta persona todavía no tiene imágenes faciales.
+                                </p>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Sesión guiada de captura facial -->
+<div
+    class="modal fade"
+    id="cameraModal"
+    tabindex="-1"
+    aria-labelledby="cameraModalLabel"
+    aria-hidden="true"
+    data-capture-url="{% url 'facial_recognition:person_image_capture' person.id %}"
+    data-person-id="{{ person.id }}"
+    data-total-captures="10"
+>
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2
+                        class="modal-title fs-5"
+                        id="cameraModalLabel"
+                    >
+                        <i class="bi bi-person-bounding-box"></i>
+                        Registro facial guiado
+                    </h2>
+
+                    <p class="text-muted small mb-0">
+                        Capture diferentes posiciones del rostro para mejorar
+                        la precisión del reconocimiento.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar"
+                ></button>
+            </div>
+
+            <div class="modal-body">
+                <div
+                    id="cameraAlert"
+                    class="alert d-none"
+                    role="alert"
+                ></div>
+
+                <!-- Progreso -->
+                <div
+                    id="captureProgressSection"
+                    class="mb-4"
+                >
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold">
+                            Progreso de captura
+                        </span>
+
+                        <span
+                            id="captureCounter"
+                            class="badge text-bg-primary"
+                        >
+                            Foto 1 de 10
+                        </span>
+                    </div>
+
+                    <div
+                        class="progress"
+                        role="progressbar"
+                        aria-label="Progreso de captura facial"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                    >
+                        <div
+                            id="captureProgressBar"
+                            class="progress-bar progress-bar-striped progress-bar-animated"
+                            style="width: 0%;"
+                        >
+                            0%
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instrucción actual -->
+                <div
+                    id="captureInstruction"
+                    class="capture-instruction mb-4"
+                >
+                    <div class="capture-instruction-icon">
+                        <i
+                            id="captureInstructionIcon"
+                            class="bi bi-person"
+                        ></i>
+                    </div>
+
+                    <div>
+                        <span class="text-muted small d-block">
+                            Instrucción actual
+                        </span>
+
+                        <strong id="captureInstructionText">
+                            Mire directamente a la cámara.
+                        </strong>
+                    </div>
+                </div>
+
+                <!-- Cargando cámara -->
+                <div
+                    id="cameraLoading"
+                    class="text-center py-5"
+                >
+                    <div
+                        class="spinner-border"
+                        role="status"
+                    >
+                        <span class="visually-hidden">
+                            Activando cámara...
+                        </span>
+                    </div>
+
+                    <p class="text-muted mt-3 mb-0">
+                        Solicitando acceso a la cámara...
+                    </p>
+                </div>
+
+                <!-- Video -->
+                <div
+                    id="cameraContainer"
+                    class="camera-container d-none"
+                >
+                    <video
+                        id="cameraVideo"
+                        class="camera-video"
+                        autoplay
+                        muted
+                        playsinline
+                    ></video>
+
+                    <div class="camera-guide">
+                        <div class="camera-face-guide"></div>
+                    </div>
+                </div>
+
+                <!-- Vista previa -->
+                <div
+                    id="photoPreviewContainer"
+                    class="text-center d-none"
+                >
+                    <img
+                        id="photoPreview"
+                        class="img-fluid rounded camera-preview"
+                        alt="Previsualización de la fotografía capturada"
+                    >
+
+                    <p class="text-muted small mt-3 mb-0">
+                        Revise la fotografía antes de guardarla.
+                    </p>
+                </div>
+
+                <canvas
+                    id="cameraCanvas"
+                    class="d-none"
+                ></canvas>
+
+                <!-- Sesión terminada -->
+                <div
+                    id="captureCompleted"
+                    class="capture-completed text-center d-none"
+                >
+                    <div class="capture-completed-icon">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+
+                    <h3 class="h4 mt-3">
+                        Registro facial completado
+                    </h3>
+
+                    <p class="text-muted mb-0">
+                        Las 10 fotografías fueron almacenadas correctamente.
+                    </p>
+                </div>
+
+                <div
+                    id="cameraRecommendations"
+                    class="alert alert-info mt-4 mb-0"
+                >
+                    <i class="bi bi-info-circle"></i>
+                    Mantenga el rostro dentro de la guía, evite movimientos
+                    bruscos y procure tener buena iluminación.
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                    id="closeCameraButton"
+                >
+                    Cerrar
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-outline-primary d-none"
+                    id="retryPhotoButton"
+                >
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    Repetir fotografía
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary d-none"
+                    id="capturePhotoButton"
+                >
+                    <i class="bi bi-camera-fill"></i>
+                    Capturar fotografía
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-success d-none"
+                    id="savePhotoButton"
+                >
+                    <span
+                        id="savePhotoSpinner"
+                        class="spinner-border spinner-border-sm d-none"
+                        aria-hidden="true"
+                    ></span>
+
+                    <i
+                        id="savePhotoIcon"
+                        class="bi bi-check-circle"
+                    ></i>
+
+                    <span id="savePhotoText">
+                        Guardar y continuar
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-success d-none"
+                    id="finishCaptureButton"
+                >
+                    <i class="bi bi-images"></i>
+                    Ver fotografías
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+    <script
+        src="{% static 'facial_recognition/js/person_detail.js' %}"
+        defer
+    ></script>
+{% endblock %}

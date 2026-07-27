@@ -1,0 +1,300 @@
+/* =========================================================
+   Tarjetas de imágenes
+   ========================================================= */
+
+.face-image-card {
+    overflow: hidden;
+}
+
+.face-image-thumbnail {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    transition:
+        transform 0.2s ease,
+        opacity 0.2s ease;
+}
+
+.face-image-card button:hover .face-image-thumbnail {
+    transform: scale(1.03);
+    opacity: 0.95;
+}
+
+
+/* =========================================================
+   Imágenes de modales
+   ========================================================= */
+
+.gallery-modal-image {
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+.delete-image-preview {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+}
+
+
+/* =========================================================
+   Cámara
+   ========================================================= */
+
+.camera-container {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: #111;
+}
+
+.camera-video {
+    display: block;
+    width: 100%;
+    max-height: 65vh;
+    object-fit: cover;
+
+    /*
+     * El video se muestra como espejo para facilitar
+     * el posicionamiento del usuario.
+     */
+    transform: scaleX(-1);
+}
+
+.camera-guide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+
+.camera-face-guide {
+    width: 42%;
+    height: 68%;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    border-radius: 48%;
+    box-shadow:
+        0 0 0 9999px rgba(0, 0, 0, 0.25),
+        0 0 20px rgba(255, 255, 255, 0.4);
+}
+
+.camera-preview {
+    width: 100%;
+    max-width: 720px;
+    max-height: 65vh;
+    object-fit: contain;
+    background: #111;
+
+    /*
+     * La vista previa mantiene el efecto espejo.
+     * La imagen almacenada no se invierte.
+     */
+    transform: scaleX(-1);
+}
+
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 767.98px) {
+    .face-image-thumbnail {
+        height: 260px;
+    }
+}
+
+@media (max-width: 576px) {
+    .camera-face-guide {
+        width: 58%;
+        height: 65%;
+    }
+
+    .face-image-thumbnail {
+        height: 240px;
+    }
+
+    #cameraModal .modal-footer {
+        flex-wrap: wrap;
+    }
+
+    #cameraModal .modal-footer .btn {
+        flex-grow: 1;
+    }
+}
+
+/* =========================================================
+   Galería facial
+   ========================================================= */
+
+.face-image-card {
+    overflow: hidden;
+}
+
+.face-image-thumbnail {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    transition:
+        transform 0.2s ease,
+        opacity 0.2s ease;
+}
+
+.face-image-card button:hover .face-image-thumbnail {
+    transform: scale(1.03);
+    opacity: 0.95;
+}
+
+.gallery-modal-image {
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+.delete-image-preview {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+}
+
+
+/* =========================================================
+   Instrucción de captura
+   ========================================================= */
+
+.capture-instruction {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--bs-primary-border-subtle);
+    border-radius: 0.75rem;
+    background: var(--bs-primary-bg-subtle);
+}
+
+.capture-instruction-icon {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    align-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--bs-primary);
+    color: white;
+    font-size: 1.5rem;
+}
+
+
+/* =========================================================
+   Cámara
+   ========================================================= */
+
+.camera-container {
+    position: relative;
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: #111;
+}
+
+.camera-video {
+    display: block;
+    width: 100%;
+    max-height: 62vh;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.camera-guide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+
+.camera-face-guide {
+    width: 38%;
+    height: 70%;
+    border: 3px solid rgba(255, 255, 255, 0.95);
+    border-radius: 48%;
+    box-shadow:
+        0 0 0 9999px rgba(0, 0, 0, 0.28),
+        0 0 22px rgba(255, 255, 255, 0.45);
+}
+
+.camera-preview {
+    width: 100%;
+    max-width: 850px;
+    max-height: 62vh;
+    object-fit: contain;
+    background: #111;
+    transform: scaleX(-1);
+}
+
+
+/* =========================================================
+   Sesión completada
+   ========================================================= */
+
+.capture-completed {
+    padding: 3rem 1rem;
+}
+
+.capture-completed-icon {
+    color: var(--bs-success);
+    font-size: 5rem;
+    line-height: 1;
+}
+
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 767.98px) {
+    .face-image-thumbnail {
+        height: 260px;
+    }
+
+    .camera-face-guide {
+        width: 50%;
+        height: 68%;
+    }
+}
+
+@media (max-width: 576px) {
+    .capture-instruction {
+        align-items: flex-start;
+    }
+
+    .capture-instruction-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 1.25rem;
+    }
+
+    .camera-face-guide {
+        width: 62%;
+        height: 65%;
+    }
+
+    .face-image-thumbnail {
+        height: 240px;
+    }
+
+    #cameraModal .modal-footer {
+        flex-wrap: wrap;
+    }
+
+    #cameraModal .modal-footer .btn {
+        flex-grow: 1;
+    }
+}

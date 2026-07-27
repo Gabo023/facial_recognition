@@ -1,0 +1,642 @@
+{% extends "facial_recognition/base.html" %}
+
+{% block title %}
+Reconocimiento facial
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-xl-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+                        <div>
+                            <h1 class="h3 mb-1">
+                                Reconocimiento facial
+                            </h1>
+
+                            <p class="text-muted mb-0">
+                                Colócate frente a la cámara y realiza una captura.
+                            </p>
+                        </div>
+
+                        <span
+                            id="cameraStatus"
+                            class="badge text-bg-secondary mt-3 mt-md-0"
+                        >
+                            Cámara no iniciada
+                        </span>
+                    </div>
+
+                    <div
+                        id="alertContainer"
+                        class="mb-3"
+                    ></div>
+
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="card border-0 bg-dark">
+                                <div class="card-body p-2">
+                                    <div
+                                        class="position-relative overflow-hidden rounded"
+                                        style="aspect-ratio: 4 / 3;"
+                                    >
+                                        <video
+                                            id="cameraVideo"
+                                            class="w-100 h-100"
+                                            style="object-fit: cover;"
+                                            autoplay
+                                            playsinline
+                                            muted
+                                        ></video>
+
+                                        <canvas
+                                            id="captureCanvas"
+                                            class="d-none"
+                                        ></canvas>
+
+                                        <div
+                                            id="cameraPlaceholder"
+                                            class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white bg-dark"
+                                        >
+                                            <div class="display-4 mb-3">
+                                                📷
+                                            </div>
+
+                                            <p class="mb-0">
+                                                Inicia la cámara para comenzar
+                                            </p>
+                                        </div>
+
+                                        <div
+                                            class="position-absolute top-50 start-50 translate-middle border border-3 border-light rounded"
+                                            style="
+                                                width: 48%;
+                                                height: 64%;
+                                                pointer-events: none;
+                                                opacity: 0.75;
+                                            "
+                                        ></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button
+                                    type="button"
+                                    id="startCameraButton"
+                                    class="btn btn-primary"
+                                >
+                                    Iniciar cámara
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="recognizeButton"
+                                    class="btn btn-success"
+                                    disabled
+                                >
+                                    Reconocer rostro
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="stopCameraButton"
+                                    class="btn btn-outline-secondary"
+                                    disabled
+                                >
+                                    Detener cámara
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="card h-100 border-0 bg-light">
+                                <div class="card-body">
+                                    <h2 class="h5 mb-3">
+                                        Resultado
+                                    </h2>
+
+                                    <div
+                                        id="initialResult"
+                                        class="text-center py-5 text-muted"
+                                    >
+                                        <div class="display-5 mb-3">
+                                            👤
+                                        </div>
+
+                                        <p class="mb-0">
+                                            Todavía no se ha realizado ningún reconocimiento.
+                                        </p>
+                                    </div>
+
+                                    <div
+                                        id="loadingResult"
+                                        class="text-center py-5 d-none"
+                                    >
+                                        <div
+                                            class="spinner-border"
+                                            role="status"
+                                        >
+                                            <span class="visually-hidden">
+                                                Procesando...
+                                            </span>
+                                        </div>
+
+                                        <p class="mt-3 mb-0">
+                                            Analizando rostro...
+                                        </p>
+                                    </div>
+
+                                    <div
+                                        id="successResult"
+                                        class="d-none"
+                                    >
+                                        <div class="text-center mb-4">
+                                            <div class="display-5">
+                                                ✅
+                                            </div>
+
+                                            <h3 class="h5 mt-2 mb-1 text-success">
+                                                Persona reconocida
+                                            </h3>
+
+                                            <p
+                                                id="recognizedPersonName"
+                                                class="fw-semibold mb-0"
+                                            ></p>
+                                        </div>
+
+                                        <dl class="row mb-0">
+                                            <dt class="col-6">
+                                                Evento
+                                            </dt>
+                                            <dd
+                                                id="recognizedEventId"
+                                                class="col-6 text-end"
+                                            ></dd>
+
+                                            <dt class="col-6">
+                                                Etiqueta
+                                            </dt>
+                                            <dd
+                                                id="recognizedLabel"
+                                                class="col-6 text-end"
+                                            ></dd>
+
+                                            <dt class="col-6">
+                                                Distancia
+                                            </dt>
+                                            <dd
+                                                id="recognizedDistance"
+                                                class="col-6 text-end"
+                                            ></dd>
+
+                                            <dt class="col-6">
+                                                Confianza
+                                            </dt>
+                                            <dd
+                                                id="recognizedConfidence"
+                                                class="col-6 text-end"
+                                            ></dd>
+                                        </dl>
+                                    </div>
+
+                                    <div
+                                        id="unknownResult"
+                                        class="d-none"
+                                    >
+                                        <div class="text-center mb-4">
+                                            <div class="display-5">
+                                                ❌
+                                            </div>
+
+                                            <h3 class="h5 mt-2 mb-1 text-danger">
+                                                Persona no reconocida
+                                            </h3>
+
+                                            <p class="text-muted mb-0">
+                                                El rostro no supera el umbral configurado.
+                                            </p>
+                                        </div>
+
+                                        <dl class="row mb-0">
+                                            <dt class="col-6">
+                                                Evento
+                                            </dt>
+                                            <dd
+                                                id="unknownEventId"
+                                                class="col-6 text-end"
+                                            ></dd>
+
+                                            <dt class="col-6">
+                                                Etiqueta predicha
+                                            </dt>
+                                            <dd
+                                                id="unknownLabel"
+                                                class="col-6 text-end"
+                                            ></dd>
+
+                                            <dt class="col-6">
+                                                Distancia
+                                            </dt>
+                                            <dd
+                                                id="unknownDistance"
+                                                class="col-6 text-end"
+                                            ></dd>
+
+                                            <dt class="col-6">
+                                                Confianza
+                                            </dt>
+                                            <dd
+                                                id="unknownConfidence"
+                                                class="col-6 text-end"
+                                            ></dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="card border-0 bg-light">
+                            <div class="card-body">
+                                <h2 class="h5 mb-3">
+                                    Recomendaciones
+                                </h2>
+
+                                <ul class="mb-0">
+                                    <li>
+                                        Ubica el rostro dentro del recuadro.
+                                    </li>
+                                    <li>
+                                        Mantén una iluminación frontal adecuada.
+                                    </li>
+                                    <li>
+                                        Evita gafas oscuras, mascarillas o elementos que cubran el rostro.
+                                    </li>
+                                    <li>
+                                        Mira directamente hacia la cámara.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const recognitionUrl = "{% url 'facial_recognition:recognition_capture' %}";
+
+        const cameraVideo = document.getElementById("cameraVideo");
+        const captureCanvas = document.getElementById("captureCanvas");
+        const cameraPlaceholder = document.getElementById("cameraPlaceholder");
+
+        const startCameraButton = document.getElementById("startCameraButton");
+        const recognizeButton = document.getElementById("recognizeButton");
+        const stopCameraButton = document.getElementById("stopCameraButton");
+
+        const cameraStatus = document.getElementById("cameraStatus");
+        const alertContainer = document.getElementById("alertContainer");
+
+        const initialResult = document.getElementById("initialResult");
+        const loadingResult = document.getElementById("loadingResult");
+        const successResult = document.getElementById("successResult");
+        const unknownResult = document.getElementById("unknownResult");
+
+        let cameraStream = null;
+        let recognitionInProgress = false;
+
+        function getCsrfToken() {
+            const cookies = document.cookie
+                ? document.cookie.split(";")
+                : [];
+
+            for (const cookieValue of cookies) {
+                const cookie = cookieValue.trim();
+
+                if (cookie.startsWith("csrftoken=")) {
+                    return decodeURIComponent(
+                        cookie.substring("csrftoken=".length)
+                    );
+                }
+            }
+
+            return "";
+        }
+
+        function showAlert(message, type = "danger") {
+            alertContainer.innerHTML = `
+                <div
+                    class="alert alert-${type} alert-dismissible fade show"
+                    role="alert"
+                >
+                    ${escapeHtml(message)}
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Cerrar"
+                    ></button>
+                </div>
+            `;
+        }
+
+        function clearAlert() {
+            alertContainer.innerHTML = "";
+        }
+
+        function escapeHtml(value) {
+            const element = document.createElement("div");
+            element.textContent = value ?? "";
+            return element.innerHTML;
+        }
+
+        function updateCameraStatus(text, bootstrapClass) {
+            cameraStatus.textContent = text;
+            cameraStatus.className = `badge ${bootstrapClass} mt-3 mt-md-0`;
+        }
+
+        function showInitialResult() {
+            initialResult.classList.remove("d-none");
+            loadingResult.classList.add("d-none");
+            successResult.classList.add("d-none");
+            unknownResult.classList.add("d-none");
+        }
+
+        function showLoadingResult() {
+            initialResult.classList.add("d-none");
+            loadingResult.classList.remove("d-none");
+            successResult.classList.add("d-none");
+            unknownResult.classList.add("d-none");
+        }
+
+        function showSuccessResult(data) {
+            initialResult.classList.add("d-none");
+            loadingResult.classList.add("d-none");
+            successResult.classList.remove("d-none");
+            unknownResult.classList.add("d-none");
+
+            document.getElementById(
+                "recognizedPersonName"
+            ).textContent = data.person?.name ?? "Sin nombre";
+
+            document.getElementById(
+                "recognizedEventId"
+            ).textContent = data.event_id ?? "-";
+
+            document.getElementById(
+                "recognizedLabel"
+            ).textContent = data.predicted_label ?? "-";
+
+            document.getElementById(
+                "recognizedDistance"
+            ).textContent = formatNumber(data.distance);
+
+            document.getElementById(
+                "recognizedConfidence"
+            ).textContent = `${formatNumber(data.confidence)} %`;
+        }
+
+        function showUnknownResult(data) {
+            initialResult.classList.add("d-none");
+            loadingResult.classList.add("d-none");
+            successResult.classList.add("d-none");
+            unknownResult.classList.remove("d-none");
+
+            document.getElementById(
+                "unknownEventId"
+            ).textContent = data.event_id ?? "-";
+
+            document.getElementById(
+                "unknownLabel"
+            ).textContent = data.predicted_label ?? "-";
+
+            document.getElementById(
+                "unknownDistance"
+            ).textContent = formatNumber(data.distance);
+
+            document.getElementById(
+                "unknownConfidence"
+            ).textContent = `${formatNumber(data.confidence)} %`;
+        }
+
+        function formatNumber(value) {
+            if (
+                value === null ||
+                value === undefined ||
+                Number.isNaN(Number(value))
+            ) {
+                return "-";
+            }
+
+            return Number(value).toFixed(3);
+        }
+
+        async function startCamera() {
+            clearAlert();
+
+            if (!navigator.mediaDevices?.getUserMedia) {
+                showAlert(
+                    "El navegador no permite acceder a la cámara."
+                );
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: "user",
+                        width: {
+                            ideal: 1280,
+                        },
+                        height: {
+                            ideal: 720,
+                        },
+                    },
+                    audio: false,
+                });
+
+                cameraVideo.srcObject = cameraStream;
+
+                await cameraVideo.play();
+
+                cameraPlaceholder.classList.add("d-none");
+
+                startCameraButton.disabled = true;
+                recognizeButton.disabled = false;
+                stopCameraButton.disabled = false;
+
+                updateCameraStatus(
+                    "Cámara activa",
+                    "text-bg-success"
+                );
+            } catch (error) {
+                console.error(error);
+
+                showAlert(
+                    "No fue posible acceder a la cámara. Verifica los permisos del navegador."
+                );
+
+                updateCameraStatus(
+                    "Acceso denegado",
+                    "text-bg-danger"
+                );
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream
+                    .getTracks()
+                    .forEach((track) => track.stop());
+            }
+
+            cameraStream = null;
+            cameraVideo.srcObject = null;
+
+            cameraPlaceholder.classList.remove("d-none");
+
+            startCameraButton.disabled = false;
+            recognizeButton.disabled = true;
+            stopCameraButton.disabled = true;
+
+            updateCameraStatus(
+                "Cámara detenida",
+                "text-bg-secondary"
+            );
+        }
+
+        function captureImage() {
+            const videoWidth = cameraVideo.videoWidth;
+            const videoHeight = cameraVideo.videoHeight;
+
+            if (!videoWidth || !videoHeight) {
+                throw new Error(
+                    "La cámara todavía no está lista para capturar."
+                );
+            }
+
+            captureCanvas.width = videoWidth;
+            captureCanvas.height = videoHeight;
+
+            const context = captureCanvas.getContext("2d");
+
+            context.drawImage(
+                cameraVideo,
+                0,
+                0,
+                videoWidth,
+                videoHeight
+            );
+
+            return captureCanvas.toDataURL(
+                "image/jpeg",
+                0.92
+            );
+        }
+
+        async function recognizeFace() {
+            if (recognitionInProgress) {
+                return;
+            }
+
+            clearAlert();
+            showLoadingResult();
+
+            recognitionInProgress = true;
+            recognizeButton.disabled = true;
+
+            try {
+                const image = captureImage();
+
+                const response = await fetch(recognitionUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCsrfToken(),
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    body: JSON.stringify({
+                        image,
+                    }),
+                });
+
+                let data;
+
+                try {
+                    data = await response.json();
+                } catch {
+                    throw new Error(
+                        "El servidor devolvió una respuesta inválida."
+                    );
+                }
+
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.message ??
+                        "No fue posible realizar el reconocimiento."
+                    );
+                }
+
+                if (data.recognized) {
+                    showSuccessResult(data);
+                    showAlert(
+                        data.message,
+                        "success"
+                    );
+                } else {
+                    showUnknownResult(data);
+                    showAlert(
+                        data.message,
+                        "warning"
+                    );
+                }
+            } catch (error) {
+                console.error(error);
+
+                showInitialResult();
+
+                showAlert(
+                    error.message ??
+                    "Ocurrió un error durante el reconocimiento."
+                );
+            } finally {
+                recognitionInProgress = false;
+
+                if (cameraStream) {
+                    recognizeButton.disabled = false;
+                }
+            }
+        }
+
+        startCameraButton.addEventListener(
+            "click",
+            startCamera
+        );
+
+        stopCameraButton.addEventListener(
+            "click",
+            stopCamera
+        );
+
+        recognizeButton.addEventListener(
+            "click",
+            recognizeFace
+        );
+
+        window.addEventListener(
+            "beforeunload",
+            stopCamera
+        );
+
+        showInitialResult();
+    });
+</script>
+{% endblock %}
